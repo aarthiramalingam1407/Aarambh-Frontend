@@ -57,6 +57,7 @@ type Store = {
   currentStreak: number;
   match: (career: Career) => number;
   toggleInterest: (interest: string) => void;
+  updateProfile: (updates: Partial<AppState["profile"]>) => void;
   toggleSavedCareer: (id: string) => void;
   setPrimaryCareer: (id: string) => void;
   getCompletedRoadmapSteps: (careerId: string) => string[];
@@ -150,6 +151,10 @@ export function AarambhProvider({ children }: { children: ReactNode }) {
     currentStreak, flash, notify,
     match: (career) => Math.min(99, career.baseMatch + career.tags.filter((tag) => state.profile.interests.includes(tag)).length * 14),
     toggleInterest: (interest) => setState((old) => ({ ...old, profile: { ...old.profile, interests: old.profile.interests.includes(interest) ? old.profile.interests.filter((item) => item !== interest) : [...old.profile.interests, interest] } })),
+    updateProfile: (updates) => setState((old) => ({
+  ...old,
+  profile: { ...old.profile, ...updates },
+  })),
     toggleSavedCareer: (id) => setState((old) => ({ ...old, savedCareerIds: old.savedCareerIds.includes(id) ? old.savedCareerIds.filter((item) => item !== id) : [...old.savedCareerIds, id] })),
     setPrimaryCareer: (id) => setState((old) => ({ ...old, primaryCareerId: id, savedCareerIds: old.savedCareerIds.includes(id) ? old.savedCareerIds : [...old.savedCareerIds, id] })),
     getCompletedRoadmapSteps: (careerId) => (ROADMAPS[careerId] || []).filter((step) => {

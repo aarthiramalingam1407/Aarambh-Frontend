@@ -65,28 +65,267 @@ function SectionTitle({ eyebrow, title, description, action }: { eyebrow?: strin
 function Progress({ value, gold = false }: { value: number; gold?: boolean }) { return <div className="progress-track"><div className={`progress-fill ${gold ? 'gold' : ''}`} style={{ width: `${Math.max(0, Math.min(100, value))}%` }} /></div>; }
 function Badge({ children, tone = 'green' }: { children: ReactNode; tone?: 'green' | 'gold' | 'lavender' }) { return <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${tone === 'gold' ? 'bg-[#f4dfb2] text-[#7d541d]' : tone === 'lavender' ? 'bg-[#e4e4f4] text-[#56548a]' : 'bg-[#dcebe0] text-[#27604d]'}`}>{children}</span>; }
 
+
 function Dashboard() {
-  const { state, careers, getCareer, toggleInterest, currentStreak, match, getActiveRoadmapStep, notify, beginRoadmapPractice } = useAarambh();
+  const {
+    state,
+    careers,
+    getCareer,
+    toggleInterest,
+    updateProfile,
+    currentStreak,
+    match,
+    getActiveRoadmapStep,
+    notify,
+    beginRoadmapPractice,
+  } = useAarambh();
+
+  const [isEditingProfile, setIsEditingProfile] = useState(false);
+  const [profileDraft, setProfileDraft] = useState(state.profile);
+
   const saved = state.savedCareerIds.map(getCareer).filter(Boolean) as Career[];
   const primary = getCareer(state.primaryCareerId);
   const activeStep = primary ? getActiveRoadmapStep(primary.id) : undefined;
   const next = COURSES.find((course) => course.id === activeStep?.courseId) || COURSES[0];
-  const continueHref = activeStep ? `/learn?topic=${encodeURIComponent(activeStep.id)}${activeStep.courseId ? `&course=${encodeURIComponent(activeStep.courseId)}` : ''}` : '/roadmap';
-  return <div className="stagger space-y-10">
-    <section className="grid gap-5 xl:grid-cols-[1.45fr_.72fr]">
-      <div className="dark-panel mentor-shimmer relative overflow-hidden rounded-[24px] p-7 md:p-9">
-        <div className="relative z-10 max-w-xl"><p className="eyebrow mb-4 text-[#a9cdbd]">Your personal workspace</p><h1 className="display max-w-lg text-3xl leading-[1.08] text-[#f6f4ea] md:text-[46px]">Good morning, {state.profile.name.split(' ')[0]}<span className="text-[#e8a04b]">.</span></h1><p className="mt-5 max-w-md text-sm leading-6 text-[#c4d6cb]">Youâ€™re building a future one curious question at a time. Hereâ€™s where your path stands today.</p><div className="mt-8 flex flex-wrap gap-3"><Link href="/roadmap" className="accent-button inline-flex items-center gap-2 rounded-xl px-4 py-3 text-xs font-bold" data-testid="link-hero-roadmap">Open my roadmap <ArrowRight size={15} /></Link><Link href="/career" className="inline-flex items-center gap-2 rounded-xl border border-white/20 px-4 py-3 text-xs font-bold text-white/80 transition hover:bg-white/10" data-testid="link-hero-careers">Explore paths</Link></div></div><div className="absolute -right-16 -top-20 h-64 w-64 rounded-full border-[26px] border-[#e8a04b]/20" /><div className="absolute -bottom-28 right-16 h-72 w-72 rounded-full border border-white/10" /><div className="absolute right-10 top-9 hidden text-right md:block"><p className="font-mono-a text-[10px] text-[#a9cdbd]">CURRENT FOCUS</p><p className="mt-2 text-2xl font-bold text-[#f6f4ea]">Data + AI</p></div>
-      </div>
-      <div className="surface rounded-[24px] p-6 md:p-7"><div className="flex items-center justify-between"><div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#f4dfb2] text-[#7d541d]"><Flame size={22} /></div><span className="eyebrow text-[hsl(var(--muted-foreground))]">This week</span></div><p className="mt-8 text-4xl font-extrabold tracking-[-.06em]">{currentStreak}<span className="ml-2 text-xl font-bold text-[hsl(var(--muted-foreground))]">days</span></p><p className="mt-1 text-sm font-semibold">Learning streak</p><p className="mt-3 text-xs leading-5 text-[hsl(var(--muted-foreground))]">Showing up is a skill too. Keep your rhythm gentle and consistent.</p><div className="mt-6 flex gap-1.5">{Array.from({ length: 7 }).map((_, i) => <div key={i} className={`h-8 flex-1 rounded-md ${i < Math.min(currentStreak + 2, 7) ? 'bg-[#3d8065]' : 'bg-[#e6ebe3]'}`} />)}</div></div>
-    </section>
-    <section className="grid gap-5 xl:grid-cols-[1.05fr_1fr]">
-      <div className="surface rounded-[22px] p-6 md:p-7"><SectionTitle eyebrow="Profile" title="A little more about you" description="Your interests shape the paths and lessons Aarambh brings forward." /><div className="flex items-center gap-4 border-b border-[hsl(var(--border))] pb-5"><Avatar /><div><p className="font-bold">{state.profile.name}</p><p className="mt-1 text-xs text-[hsl(var(--muted-foreground))]">{state.profile.degree} Â· {state.profile.year}</p></div></div><p className="mb-3 mt-5 text-xs font-bold text-[hsl(var(--muted-foreground))]">Iâ€™m curious about</p><div className="flex flex-wrap gap-2">{INTERESTS.map((interest) => <button key={interest} onClick={() => { toggleInterest(interest); notify(`${interest} ${state.profile.interests.includes(interest) ? 'removed' : 'added'} to your interests`); }} className={`chip inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-[11px] font-bold ${state.profile.interests.includes(interest) ? 'selected' : ''}`} data-testid={`button-interest-${interest.toLowerCase()}`}><Icon name={interest} size={13} />{interest}</button>)}</div></div>
-      <div className="surface rounded-[22px] p-6 md:p-7"><SectionTitle eyebrow="Keep going" title="Continue learning" action={<Link href="/learn" className="text-xs font-bold text-[hsl(var(--secondary))]" data-testid="link-see-all-courses">See all <ChevronRight className="inline" size={14} /></Link>} /><div className="flex items-start gap-4"><div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl" style={{ background: next.accent }}><Icon name={next.category} size={23} /></div><div className="min-w-0 flex-1"><Badge>{next.category}</Badge><h3 className="mt-2 font-bold">{activeStep?.title || next.title}</h3><p className="mt-1 text-xs leading-5 text-[hsl(var(--muted-foreground))]">{next.description}</p><div className="mt-4 flex items-center gap-3"><Progress value={activeStep?.courseId ? state.courseProgress[next.id] || 0 : 0} /><span className="font-mono-a text-[10px] text-[hsl(var(--muted-foreground))]">{activeStep?.courseId ? state.courseProgress[next.id] || 0 : 0}%</span></div></div></div><Link href={continueHref} onClick={() => { if (primary && activeStep) beginRoadmapPractice(primary.id, activeStep.id, assessmentForStep(activeStep)); }} className="solid-button mt-6 inline-flex items-center gap-2 rounded-xl px-4 py-3 text-xs font-bold" data-testid={`button-continue-${next.id}`}><Play size={14} fill="currentColor" /> Continue lesson</Link></div>
-    </section>
-    <section><SectionTitle eyebrow="Your direction" title="Careers youâ€™re exploring" action={<Link href="/career" className="outline-button inline-flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-bold" data-testid="link-explore-careers">Explore careers <ArrowRight size={14} /></Link>} /><div className="grid gap-4 md:grid-cols-3">{saved.slice(0, 3).map((career) => <CareerCard key={career.id} career={career} compact />)}{saved.length === 0 && <EmptyState title="Your career shelf is waiting." description="Save a role that feels interesting and weâ€™ll map the way there." action={<Link href="/career" className="solid-button rounded-xl px-4 py-3 text-xs font-bold" data-testid="link-empty-career">Discover paths</Link>} />}</div>{primary && <div className="mt-5 flex items-center gap-2 text-xs text-[hsl(var(--muted-foreground))]"><Flag size={15} className="text-[#d58d39]" />Primary goal: <strong className="text-[hsl(var(--foreground))]">{primary.title}</strong><Link href="/roadmap" className="ml-2 font-bold text-[hsl(var(--secondary))]" data-testid="link-primary-roadmap">View roadmap <ArrowRight className="inline" size={13} /></Link></div>}</section>
-    <Mentor context="dashboard" />
-  </div>;
+
+  const continueHref = activeStep
+    ? `/learn?topic=${encodeURIComponent(activeStep.id)}${activeStep.courseId ? `&course=${encodeURIComponent(activeStep.courseId)}` : ''}`
+    : '/roadmap';
+
+  return (
+    <div className="stagger space-y-10">
+      <section className="grid gap-5 xl:grid-cols-[1.45fr_.72fr]">
+        <div className="dark-panel mentor-shimmer relative overflow-hidden rounded-[24px] p-7 md:p-9">
+          <div className="relative z-10 max-w-xl">
+            <p className="eyebrow mb-4 text-[#a9cdbd]">Your personal workspace</p>
+            <h1 className="display max-w-lg text-3xl leading-[1.08] text-[#f6f4ea] md:text-[46px]">
+              Good morning, {state.profile.name.split(' ')[0]}
+              <span className="text-[#e8a04b]">.</span>
+            </h1>
+            <p className="mt-5 max-w-md text-sm leading-6 text-[#c4d6cb]">
+              You’re building a future one curious question at a time. Here’s where your path stands today.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link href="/roadmap" className="accent-button inline-flex items-center gap-2 rounded-xl px-4 py-3 text-xs font-bold" data-testid="link-hero-roadmap">
+                Open my roadmap <ArrowRight size={15} />
+              </Link>
+              <Link href="/career" className="inline-flex items-center gap-2 rounded-xl border border-white/20 px-4 py-3 text-xs font-bold text-white/80 transition hover:bg-white/10" data-testid="link-hero-careers">
+                Explore paths
+              </Link>
+            </div>
+          </div>
+          <div className="absolute -right-16 -top-20 h-64 w-64 rounded-full border-[26px] border-[#e8a04b]/20" />
+          <div className="absolute -bottom-28 right-16 h-72 w-72 rounded-full border border-white/10" />
+          <div className="absolute right-10 top-9 hidden text-right md:block">
+            <p className="font-mono-a text-[10px] text-[#a9cdbd]">CURRENT FOCUS</p>
+            <p className="mt-2 text-2xl font-bold text-[#f6f4ea]">Data + AI</p>
+          </div>
+        </div>
+
+        <div className="surface rounded-[24px] p-6 md:p-7">
+          <div className="flex items-center justify-between">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#f4dfb2] text-[#7d541d]">
+              <Flame size={22} />
+            </div>
+            <span className="eyebrow text-[hsl(var(--muted-foreground))]">This week</span>
+          </div>
+          <p className="mt-8 text-4xl font-extrabold tracking-[-.06em]">
+            {currentStreak}
+            <span className="ml-2 text-xl font-bold text-[hsl(var(--muted-foreground))]">days</span>
+          </p>
+          <p className="mt-1 text-sm font-semibold">Learning streak</p>
+          <p className="mt-3 text-xs leading-5 text-[hsl(var(--muted-foreground))]">
+            Showing up is a skill too. Keep your rhythm gentle and consistent.
+          </p>
+          <div className="mt-6 flex gap-1.5">
+            {Array.from({ length: 7 }).map((_, i) => (
+              <div
+                key={i}
+                className={`h-8 flex-1 rounded-md ${i < Math.min(currentStreak + 2, 7) ? 'bg-[#3d8065]' : 'bg-[#e6ebe3]'}`}
+              />
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="grid gap-5 xl:grid-cols-[1.05fr_1fr]">
+        <div className="surface rounded-[22px] p-6 md:p-7">
+          <SectionTitle
+            eyebrow="Profile"
+            title="A little more about you"
+            description="Your interests shape the paths and lessons Aarambh brings forward."
+          />
+
+          <div className="flex items-center justify-between gap-3 border-b border-[hsl(var(--border))] pb-5">
+            <div className="flex items-center gap-4">
+              <Avatar />
+              <div>
+                <p className="font-bold">{state.profile.name}</p>
+                <p className="mt-1 text-xs text-[hsl(var(--muted-foreground))]">
+                  {state.profile.degree} · {state.profile.year}
+                </p>
+              </div>
+            </div>
+            <button
+              onClick={() => {
+                setProfileDraft(state.profile);
+                setIsEditingProfile(!isEditingProfile);
+              }}
+              className="outline-button rounded-xl px-3 py-2 text-xs font-bold"
+            >
+              {isEditingProfile ? 'Cancel' : 'Edit profile'}
+            </button>
+          </div>
+
+          {isEditingProfile && (
+            <div className="mt-5 space-y-4">
+              <div>
+                <label className="mb-1 block text-xs font-bold">Full name</label>
+                <input
+                  value={profileDraft.name}
+                  onChange={(e) => setProfileDraft({ ...profileDraft, name: e.target.value })}
+                  className="w-full rounded-xl border border-[hsl(var(--border))] bg-transparent px-3 py-2 text-sm"
+                  placeholder="Enter your name"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-bold">Degree</label>
+                <input
+                  value={profileDraft.degree}
+                  onChange={(e) => setProfileDraft({ ...profileDraft, degree: e.target.value })}
+                  className="w-full rounded-xl border border-[hsl(var(--border))] bg-transparent px-3 py-2 text-sm"
+                  placeholder="Enter your degree"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-bold">Year of study</label>
+                <input
+                  value={profileDraft.year}
+                  onChange={(e) => setProfileDraft({ ...profileDraft, year: e.target.value })}
+                  className="w-full rounded-xl border border-[hsl(var(--border))] bg-transparent px-3 py-2 text-sm"
+                  placeholder="Enter your year"
+                />
+              </div>
+              <button
+                onClick={() => {
+                  updateProfile({
+                    name: profileDraft.name.trim(),
+                    degree: profileDraft.degree.trim(),
+                    year: profileDraft.year.trim(),
+                  });
+                  setIsEditingProfile(false);
+                  notify('Profile updated successfully');
+                }}
+                disabled={!profileDraft.name.trim() || !profileDraft.degree.trim() || !profileDraft.year.trim()}
+                className="solid-button rounded-xl px-4 py-2.5 text-xs font-bold disabled:opacity-50"
+              >
+                Save changes
+              </button>
+            </div>
+          )}
+
+          <p className="mb-3 mt-5 text-xs font-bold text-[hsl(var(--muted-foreground))]">
+            I’m curious about
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {INTERESTS.map((interest) => (
+              <button
+                key={interest}
+                onClick={() => {
+                  toggleInterest(interest);
+                  notify(`${interest} ${state.profile.interests.includes(interest) ? 'removed' : 'added'} to your interests`);
+                }}
+                className={`chip inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-[11px] font-bold ${state.profile.interests.includes(interest) ? 'selected' : ''}`}
+                data-testid={`button-interest-${interest.toLowerCase()}`}
+              >
+                <Icon name={interest} size={13} />
+                {interest}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="surface rounded-[22px] p-6 md:p-7">
+          <SectionTitle
+            eyebrow="Keep going"
+            title="Continue learning"
+            action={
+              <Link href="/learn" className="text-xs font-bold text-[hsl(var(--secondary))]" data-testid="link-see-all-courses">
+                See all <ChevronRight className="inline" size={14} />
+              </Link>
+            }
+          />
+          <div className="flex items-start gap-4">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl" style={{ background: next.accent }}>
+              <Icon name={next.category} size={23} />
+            </div>
+            <div className="min-w-0 flex-1">
+              <Badge>{next.category}</Badge>
+              <h3 className="mt-2 font-bold">{activeStep?.title || next.title}</h3>
+              <p className="mt-1 text-xs leading-5 text-[hsl(var(--muted-foreground))]">{next.description}</p>
+              <div className="mt-4 flex items-center gap-3">
+                <Progress value={activeStep?.courseId ? state.courseProgress[next.id] || 0 : 0} />
+                <span className="font-mono-a text-[10px] text-[hsl(var(--muted-foreground))]">
+                  {activeStep?.courseId ? state.courseProgress[next.id] || 0 : 0}%
+                </span>
+              </div>
+            </div>
+          </div>
+          <Link
+            href={continueHref}
+            onClick={() => {
+              if (primary && activeStep) beginRoadmapPractice(primary.id, activeStep.id, assessmentForStep(activeStep));
+            }}
+            className="solid-button mt-6 inline-flex items-center gap-2 rounded-xl px-4 py-3 text-xs font-bold"
+            data-testid={`button-continue-${next.id}`}
+          >
+            <Play size={14} fill="currentColor" /> Continue lesson
+          </Link>
+        </div>
+      </section>
+
+      <section>
+        <SectionTitle
+          eyebrow="Your direction"
+          title="Careers you’re exploring"
+          action={
+            <Link href="/career" className="outline-button inline-flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-bold" data-testid="link-explore-careers">
+              Explore careers <ArrowRight size={14} />
+            </Link>
+          }
+        />
+        <div className="grid gap-4 md:grid-cols-3">
+          {saved.slice(0, 3).map((career) => (
+            <CareerCard key={career.id} career={career} compact />
+          ))}
+          {saved.length === 0 && (
+            <EmptyState
+              title="Your career shelf is waiting."
+              description="Save a role that feels interesting and we’ll map the way there."
+              action={
+                <Link href="/career" className="solid-button rounded-xl px-4 py-3 text-xs font-bold" data-testid="link-empty-career">
+                  Discover paths
+                </Link>
+              }
+            />
+          )}
+        </div>
+        {primary && (
+          <div className="mt-5 flex items-center gap-2 text-xs text-[hsl(var(--muted-foreground))]">
+            <Flag size={15} className="text-[#d58d39]" />
+            Primary goal: <strong className="text-[hsl(var(--foreground))]">{primary.title}</strong>
+            <Link href="/roadmap" className="ml-2 font-bold text-[hsl(var(--secondary))]" data-testid="link-primary-roadmap">
+              View roadmap <ArrowRight className="inline" size={13} />
+            </Link>
+          </div>
+        )}
+      </section>
+
+      <Mentor context="dashboard" />
+    </div>
+  );
 }
+
 
 function CareerCard({ career, compact = false, onOpen }: { career: Career; compact?: boolean; onOpen?: () => void }) {
   const { state, match, toggleSavedCareer, notify } = useAarambh(); const saved = state.savedCareerIds.includes(career.id);
