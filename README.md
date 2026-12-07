@@ -31,6 +31,10 @@ Aarambh is a personalized learning and career guidance platform designed to help
 
 [View Aarambh](https://aarthiramalingam1407.github.io/Aarambh-Frontend/)
 
+## 📸 Application Preview
+
+![Aarambh Dashboard](screenshots/dashboard.jpeg)
+
 ## 💻 Run Locally
 
 1. Clone the repository:
